@@ -1068,7 +1068,7 @@
         Object.keys(weeks[w] || {}).forEach(function (s) {
           ((weeks[w] || {})[s] || []).forEach(function (e) {
             if (!e || e.date !== key || !e.unit) return;
-            var L = list.filter(function (x) { return x && String(x.title || '').split(/\s/)[0] === e.unit; })[0];
+            var L = Wall.pickLesson(list, e.unit, e.grade);
             if (L && out.indexOf(L) < 0) out.push(L);
           });
         });

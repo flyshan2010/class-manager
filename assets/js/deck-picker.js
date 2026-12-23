@@ -19,7 +19,7 @@
   var FILE = /\/(0\.pretest|1\.teach|2\.practice|3\.review|4\.exam)\.html$/;
   var SUBJECTS = ['國語', '數學', '社會'], OTHER = '其他';
   var RECENT_KEY = 'classManager.deckRecent.v1', RECENT_MAX = 5;
-  var subj = null, grp = null;
+  var subj = null, grp = null, term = '';   /* term＝年段（四上／四下）：兩學期課次同號，清單一次只列一個學期 */
 
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
   function code(L) { return String(L.title || '').split(/\s/)[0]; }
@@ -39,9 +39,10 @@
     return FILE.test(u.pathname) && u.pathname.indexOf('/lessons/') === 0 ? u.pathname : '';
   }
   function lessons() { return Board.lessons(); }
-  function ofSubject(s) { return lessons().filter(function (L) { return L.subject === s; }); }
+  function terms() { var o = []; lessons().forEach(function (L) { if (L.grade && o.indexOf(L.grade) < 0) o.push(L.grade); }); return o.sort(); }
+  function ofSubject(s) { return lessons().filter(function (L) { return L.subject === s && (!term || !L.grade || L.grade === term); }); }
   function groups(s) { var o = []; ofSubject(s).forEach(function (L) { var g = groupOf(L); if (o.indexOf(g) < 0) o.push(g); }); return o.sort(groupSort); }
-  function todayCodes() { return Board.todayLessons().map(code); }
+  function todayCodes() { return Board.todayLessons().filter(function (L) { return !term || !L.grade || L.grade === term; }).map(code); }
 
   function recent() { try { var a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function remember(path, label) {
@@ -53,15 +54,20 @@
   /* 預設落在現在進度：當節 → 今天第一筆 → 日期最近且已開始的單元 */
   function pickDefault() {
     var i = Board.periodInfo(), unit = i && i.lesson && i.lesson.unit, L = null, list = lessons(), now = Tool.todayKey();
-    if (unit) L = list.filter(function (x) { return code(x) === unit; })[0];
+    if (unit) L = Wall.pickLesson(list, unit, i.lesson.grade);
     if (!L) L = Board.todayLessons()[0];
     if (!L) list.forEach(function (x) { if (x.date && x.date <= now && (!L || x.date > L.date)) L = x; });
+    var ts = terms(); term = (L && L.grade) || ts[ts.length - 1] || '';
     if (L) { subj = L.subject; grp = groupOf(L); } else { subj = SUBJECTS[0]; grp = null; }
   }
 
   function paint() {
     var tabs = SUBJECTS.concat(OTHER).map(function (s) {
       return '<button type="button" class="dp-tab' + (s === subj ? ' on' : '') + '" data-s="' + esc(s) + '" data-c="' + SUBJECTS.indexOf(s) + '">' + esc(s) + '</button>';
+    }).join('');
+    var ts = terms();
+    if (ts.length > 1) tabs += ts.map(function (t) {
+      return '<button type="button" class="dp-tab' + (t === term ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '</button>';
     }).join('');
     var quick = Board.todayLessons().map(function (L) {
       var p = deckPath(L.links && L.links.site) || deckPath(L.links && L.links.review);
@@ -120,6 +126,7 @@
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.close) box.hidden = true;
     else if (b.dataset.s) { subj = b.dataset.s; grp = null; var t = Board.todayLessons().filter(function (L) { return L.subject === subj; })[0]; if (t) grp = groupOf(t); paint(); }
+    else if (b.dataset.t) { term = b.dataset.t; grp = null; paint(); }
     else if (b.dataset.g) { grp = b.dataset.g; paint(); }
     else if (b.dataset.open) open(b.dataset.open, b.dataset.label);
   });

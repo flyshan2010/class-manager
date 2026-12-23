@@ -60,6 +60,13 @@
      補課那一節（cell.makeup）算補的科目。當天沒有該科進度 → 回 null，不猜。
      d＝{ sched, plan, lessons }；dateKey＝'YYYY-MM-DD'；dow＝1..5；pi＝節次在 periods 的索引。 */
   function subjBase(s) { return String(s || '').replace(/[（(].*?[）)]/g, '').trim(); }
+  /* 課次＋年段 → 單元：四上、四下課次同號（都有國L1-1），進度列有年段就只收同年段（或沒填年段）的，
+     對不到回 null，不拿別學期的教材頂替（2026-12-24）。 */
+  function pickLesson(list, unit, grade) {
+    var hits = (list || []).filter(function (x) { return x && String(x.title || '').split(/\s/)[0] === unit; });
+    if (!grade) return hits[0] || null;
+    return hits.filter(function (x) { return x.grade === grade; })[0] || hits.filter(function (x) { return !x.grade; })[0] || null;
+  }
   function lessonFor(d, dateKey, dow, pi) {
     var sched = d && d.sched, plan = d && d.plan;
     if (!sched || !sched.table || !plan || !plan.weeks || !dow) return null;
@@ -76,8 +83,8 @@
     if (!entries.length) return null;
     var n = 0; for (var i = 0; i < pi; i++) if (subjAt(i) === subj) n++;
     var e = entries[Math.min(n, entries.length - 1)], L = null;
-    if (e.unit) (d.lessons || []).forEach(function (x) { if (!L && x && String(x.title || '').split(/\s/)[0] === e.unit) L = x; });
-    return { subject: subj, text: e.text, unit: e.unit || '', title: L ? L.title : '', points: L ? (L.points || []) : [],
+    if (e.unit) L = pickLesson(d.lessons, e.unit, e.grade);
+    return { subject: subj, text: e.text, unit: e.unit || '', grade: e.grade || '', title: L ? L.title : '', points: L ? (L.points || []) : [],
              site: (L && L.links && L.links.site) || '' };   /* 教學網站（1.teach.html）：電子白板「▶ 開本節簡報」用 */
   }
   function todayKey() { var x = new Date(); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
@@ -219,5 +226,5 @@
                   list: b3 && b3.homework ? lines(b3.homework).slice(0, 3) : [], foot: ['明天見'] });
   }
 
-  global.Wall = { view: view, lessonFor: lessonFor, bringOf: bringOf, hhmm: hhmm, HOME_STEPS: HOME_STEPS };
+  global.Wall = { view: view, lessonFor: lessonFor, pickLesson: pickLesson, bringOf: bringOf, hhmm: hhmm, HOME_STEPS: HOME_STEPS };
 })(window);
