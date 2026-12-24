@@ -64,7 +64,7 @@
 一頁只講一件事、依時段自動換；規則正本 `assets/js/wall.js`（白板與 `wall-demo.html` 預覽頁共用，
 **改規則只改那一支**）。當天可切到別的模式，隔天開頁回到公布欄。
 
-**選簡報**（2026-10-31）：`assets/js/deck-picker.js`，清單＝`Board.lessons()`＋檔內 `EXTRAS`（不在 lessons.json 的教材加一列）；開啟走 `CMDeck.open`，換簡報先 flush；檔名非 `[0-4].*.html` 的頁面自動走 `#deck-wrap.strip`（按鈕移到上方橫條、不蓋內容）。
+**選簡報**（2026-10-31）：`assets/js/deck-picker.js`，清單＝`Board.lessons()`＋檔內 `EXTRAS`（不在 lessons.json 的教材加一列）；依期中考／期末考分區、考完變灰（2026-12-24 老師定案：先課程後複習、先課堂後考卷、不顯示 P／R 代碼），日期與範圍切點讀 `calendar.json`；開啟走 `CMDeck.open`，換簡報先 flush；檔名非 `[0-4].*.html` 的頁面自動走 `#deck-wrap.strip`（按鈕移到上方橫條、不蓋內容）。
 
 **上課模式加分板**（2026-11-02）：`lesson-mode.js` 的 `seatPaint`；全班 ±1 走 `Board.bumpSeats`，一樣結算成「舉手回答」，不新增寫入路徑。簡報開著就顯示工具列（`body.cm-deck`，非上課節次），`seatYield()` 依面板是否貼邊讓滿版簡報讓位。
 

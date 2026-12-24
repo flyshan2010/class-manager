@@ -1022,6 +1022,10 @@
     render();
     pull('class-rules.json', 'rules');
     pull('lessons.json', 'lessons');
+    pull('calendar.json', 'exams', function (j) {   /* 選簡報分考試範圍用，只留期中考、期末考 */
+      return Array.isArray(j) ? j.filter(function (e) { return e && e.type === '考試' && (e.title === '期中考' || e.title === '期末考') && e.date; })
+        .map(function (e) { return { title: e.title, start: e.date, end: e.endDate || e.date, notes: String(e.notes || '') }; }) : null;
+    });
     pull('daily-plan.json', 'plan');
     pull('morning-launch.json', 'ml');
     pull('seating-seats.json', 'seating');
@@ -1062,6 +1066,7 @@
     },
     /* 選簡報（assets/js/deck-picker.js）用：全部單元、今天進度掛的單元（對應方式同 Wall.lessonFor） */
     lessons: function () { return Array.isArray(data.lessons) ? data.lessons : []; },
+    exams: function () { return Array.isArray(data.exams) ? data.exams : []; },
     todayLessons: function () {
       var out = [], key = Tool.todayKey(), weeks = (data.plan && data.plan.weeks) || {}, list = Array.isArray(data.lessons) ? data.lessons : [];
       Object.keys(weeks).forEach(function (w) {
